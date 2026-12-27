@@ -2,8 +2,10 @@ import { createBrowserRouter } from "react-router-dom";
 import MainLayouts from "./layouts/MainLayouts";
 import AuthLayout from "./layouts/AuthLayout";
 import DashboardLayout from "./layouts/DashboardLayout";
+import ProtectedRoute from "./routes/ProtectedRoute";
 import Home from "./pages/Home";
 import Listing from "./pages/Listing";
+import FeaturedProperties from "./pages/FeaturedProperties";
 import PropertyDetails from "./pages/PropertyDetails";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -19,6 +21,7 @@ const router = createBrowserRouter([
     children: [
       { path: "/", element: <Home /> },
       { path: "/listings", element: <Listing /> },
+      { path: "/featured", element: <FeaturedProperties /> },
       { path: "/property/:id", element: <PropertyDetails /> },
     ],
   },
@@ -32,7 +35,11 @@ const router = createBrowserRouter([
   },
   {
     path: "/dashboard",
-    element: <DashboardLayout />,
+    element: (
+      <ProtectedRoute>
+        <DashboardLayout />
+      </ProtectedRoute>
+    ),
     children: [
       { path: "add-property", element: <AddProperty /> },
       { path: "my-bookings", element: <MyBookings /> },
@@ -41,4 +48,3 @@ const router = createBrowserRouter([
 ]);
 
 export default router;
-

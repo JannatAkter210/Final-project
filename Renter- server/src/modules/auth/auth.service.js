@@ -29,8 +29,10 @@ export const registerUser = async (data) => {
 };
 
 export const loginUserService = async ({ email, password }) => {
-  const user = await User.findOne({ email });
-  if (!user) {
+  // এখানে .select("+password") যোগ করা হয়েছে যাতে ডেটাবেস থেকে পাসওয়ার্ড আসে
+  const user = await User.findOne({ email }).select("+password");
+  
+  if (!user || !user.password) {
     throw new Error("Invalid email or password");
   }
 

@@ -22,8 +22,14 @@ const Login = () => {
     setLoading(true);
     try {
       const res = await axiosInstance.post("/auth/login", { email, password });
-      loginUser(res.data.user, res.data.token);
-      navigate(from, { replace: true });
+      const payload = res.data?.data || res.data;
+
+      if (payload?.token && payload?.user) {
+        loginUser(payload.user, payload.token);
+        navigate(from, { replace: true });
+      } else {
+        setError("Login response missing token or user info");
+      }
     } catch (err) {
       setError(err.response?.data?.message || "Invalid email or password");
     } finally {
@@ -34,15 +40,35 @@ const Login = () => {
   return (
     <form onSubmit={handleLogin} className="space-y-4">
       <h2 className="text-2xl font-bold text-center text-gray-800">Welcome Back</h2>
-      {error && <p className="bg-red-50 text-red-600 text-sm p-2.5 rounded-lg text-center">{error}</p>}
-      <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
-      <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
+      {error && (
+        <p className="bg-red-50 text-red-600 text-sm p-2.5 rounded-lg text-center">
+          {error}
+        </p>
+      )}
+      <Input
+        label="Email"
+        type="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        placeholder="you@example.com"
+        required
+      />
+      <Input
+        label="Password"
+        type="password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        placeholder="••••••••"
+        required
+      />
       <Button type="submit" className="w-full" disabled={loading}>
         {loading ? "Signing In..." : "Sign In"}
       </Button>
       <p className="text-sm text-center text-gray-600">
         Don't have an account?{" "}
-        <Link to="/auth/register" className="text-blue-600 font-semibold hover:underline">Register</Link>
+        <Link to="/auth/register" className="text-blue-600 font-semibold hover:underline">
+          Register
+        </Link>
       </p>
     </form>
   );

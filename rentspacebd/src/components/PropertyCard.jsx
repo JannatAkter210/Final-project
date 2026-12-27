@@ -1,43 +1,104 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { MapPin, Trash2, ArrowRight, BedDouble, Bath, Layers, Heart } from "lucide-react";
 
-const PropertyCard = ({ property }) => {
+const PropertyCard = ({ property, onDelete }) => {
+  const { _id, title, location, rent, type, image, beds, baths, floor } = property;
+
+  const [saved, setSaved] = useState(() => {
+    const wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
+    return wishlist.includes(_id);
+  });
+
+  const toggleWishlist = () => {
+    const wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
+    let updated;
+    if (wishlist.includes(_id)) {
+      updated = wishlist.filter((item) => item !== _id);
+      setSaved(false);
+    } else {
+      updated = [...wishlist, _id];
+      setSaved(true);
+    }
+    localStorage.setItem("wishlist", JSON.stringify(updated));
+  };
+
   return (
-    <div className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition duration-300 border border-gray-100 flex flex-col">
-      {/* Property Image */}
-      <div className="relative h-52 w-full overflow-hidden">
-        <img
-          src={property.image}
-          alt={property.title}
-          className="w-full h-full object-cover hover:scale-105 transition duration-500"
-        />
-        <span className="absolute top-3 left-3 bg-blue-600 text-white text-xs font-semibold px-3 py-1 rounded-full shadow">
-          {property.type}
-        </span>
-        <span className="absolute bottom-3 right-3 bg-gray-900/80 text-white text-sm font-bold px-3 py-1 rounded-lg">
-          ৳ {property.rent.toLocaleString()}/mo
-        </span>
-      </div>
+    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between">
+      <div>
+        <div className="relative h-52 bg-gray-100">
+          <img
+            src={image || "https://placeholder.com"}
+            alt={title}
+            className="w-full h-full object-cover"
+          />
+          {type && (
+            <span className="absolute top-3 left-3 bg-blue-600 text-white text-xs font-semibold px-3 py-1 rounded-md">
+              {type}
+            </span>
+          )}
 
-      {/* Content */}
-      <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-        <div>
-          <p className="text-xs text-gray-500 font-medium mb-1">📍 {property.location}</p>
-          <h3 className="text-lg font-bold text-gray-800 line-clamp-1">{property.title}</h3>
-          
-          {/* Features */}
-          <div className="flex items-center gap-4 text-sm text-gray-600 mt-3 pt-3 border-t border-gray-100">
-            <span>🛏️ {property.beds} Beds</span>
-            <span>🚿 {property.baths} Baths</span>
-            <span>📐 {property.size} sqft</span>
-          </div>
+          {/* Wishlist Heart Button */}
+          <button
+            onClick={toggleWishlist}
+            title={saved ? "Remove from Saved" : "Save Property"}
+            className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-xs transition cursor-pointer"
+          >
+            <Heart
+              size={18}
+              className={saved ? "fill-red-500 text-red-500" : "text-gray-600"}
+            />
+          </button>
         </div>
 
-        <Link
-          to={`/property/${property._id || property.id}`}
-          className="block text-center w-full bg-blue-50 text-blue-600 font-semibold py-2.5 rounded-lg hover:bg-blue-600 hover:text-white transition"
-        >
-          View Details
-        </Link>
+        <div className="p-5">
+          <h3 className="font-bold text-lg text-gray-800 line-clamp-1">{title}</h3>
+
+          <p className="text-sm text-gray-500 flex items-center gap-1.5 mt-1">
+            <MapPin size={15} className="text-blue-600 shrink-0" />
+            <span className="line-clamp-1">{location}</span>
+          </p>
+
+          {/* Room Quick Specs */}
+          <div className="flex items-center gap-4 text-xs text-gray-600 mt-4 pt-3 border-t border-gray-100">
+            <span className="flex items-center gap-1">
+              <BedDouble size={15} className="text-blue-600" /> {beds || 1} Bed
+            </span>
+            <span className="flex items-center gap-1">
+              <Bath size={15} className="text-blue-600" /> {baths || 1} Bath
+            </span>
+            {floor && (
+              <span className="flex items-center gap-1">
+                <Layers size={15} className="text-blue-600" /> {floor}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Rent & Actions */}
+      <div className="px-5 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-2">
+        <p className="text-lg font-bold text-blue-600">
+          ৳ {rent} <span className="text-xs font-normal text-gray-500">/ month</span>
+        </p>
+
+        <div className="flex items-center gap-2">
+          <Link
+            to={`/listings/${_id}`}
+            className="bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white border border-blue-200 px-3 py-1.5 rounded-lg transition flex items-center gap-1 text-sm font-medium"
+          >
+            Details <ArrowRight size={14} />
+          </Link>
+
+          {onDelete && (
+            <button
+              onClick={() => onDelete(_id)}
+              className="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-200 px-3 py-1.5 rounded-lg transition flex items-center gap-1 text-sm font-medium cursor-pointer"
+            >
+              <Trash2 size={15} /> Delete
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

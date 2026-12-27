@@ -27,6 +27,22 @@ const Listing = () => {
     fetchListings();
   }, [search, selectedType]);
 
+  // Delete Property Function (Backend + State)
+  const handleDelete = async (id) => {
+    const confirmDelete = window.confirm("Is this room rented out? Do you want to delete it?");
+    if (!confirmDelete) return;
+
+    try {
+      await axiosInstance.delete(`/listings/${id}`);
+      // Remove from UI immediately
+      setProperties((prev) => prev.filter((item) => item._id !== id));
+      alert("Property deleted successfully!");
+    } catch (err) {
+      console.error("Failed to delete property:", err);
+      alert("Failed to delete property. Please try again.");
+    }
+  };
+
   return (
     <div className="space-y-8">
       {/* Header & Filter Bar */}
@@ -64,7 +80,11 @@ const Listing = () => {
       ) : properties.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {properties.map((property) => (
-            <PropertyCard key={property._id} property={property} />
+            <PropertyCard
+              key={property._id}
+              property={property}
+              onDelete={handleDelete}
+            />
           ))}
         </div>
       ) : (

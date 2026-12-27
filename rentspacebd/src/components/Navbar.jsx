@@ -1,13 +1,28 @@
 import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { LogOut, User, Menu, X } from "lucide-react";
+import useAuth from "../hooks/useAuth";
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const { user, logoutUser } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logoutUser();
+    setIsOpen(false);
+    navigate("/auth/login");
+  };
 
   const navLinkClass = ({ isActive }) =>
     isActive
       ? "text-blue-600 font-semibold border-b-2 border-blue-600 pb-1"
       : "text-gray-600 hover:text-blue-600 font-medium transition";
+
+  const mobileLinkClass = ({ isActive }) =>
+    isActive
+      ? "text-blue-600 font-bold bg-blue-50 px-3 py-2 rounded-lg"
+      : "text-gray-700 hover:bg-gray-50 font-medium px-3 py-2 rounded-lg transition";
 
   return (
     <header className="bg-white shadow-sm sticky top-0 z-50">
@@ -24,49 +39,126 @@ const Navbar = () => {
 
         {/* Desktop Menu */}
         <nav className="hidden md:flex items-center space-x-8">
-          <NavLink to="/" className={navLinkClass}>Home</NavLink>
-          <NavLink to="/listings" className={navLinkClass}>Properties</NavLink>
-          <NavLink to="/dashboard/add-property" className={navLinkClass}>Post Ad</NavLink>
-          <NavLink to="/dashboard/my-bookings" className={navLinkClass}>Dashboard</NavLink>
+          <NavLink to="/" className={navLinkClass}>
+            Home
+          </NavLink>
+          <NavLink to="/listings" className={navLinkClass}>
+            Properties
+          </NavLink>
+          <NavLink to="/featured" className={navLinkClass}>
+            Featured
+          </NavLink>
+          <NavLink to="/dashboard/add-property" className={navLinkClass}>
+            Post Ad
+          </NavLink>
+          <NavLink to="/dashboard/my-bookings" className={navLinkClass}>
+            Dashboard
+          </NavLink>
         </nav>
 
-        {/* Auth Buttons */}
-        <div className="hidden md:flex items-center space-x-3">
-          <Link
-            to="/auth/login"
-            className="text-gray-700 hover:text-blue-600 font-medium px-4 py-2 transition"
-          >
-            Login
-          </Link>
-          <Link
-            to="/auth/register"
-            className="bg-blue-600 text-white px-5 py-2 rounded-lg font-medium hover:bg-blue-700 shadow-sm transition"
-          >
-            Sign Up
-          </Link>
+        {/* Desktop Auth Section */}
+        <div className="hidden md:flex items-center space-x-4">
+          {user ? (
+            <div className="flex items-center gap-3">
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 bg-gray-100 px-3 py-1.5 rounded-full">
+                <User size={16} className="text-blue-600" />
+                {user.fullName || user.name}
+              </span>
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-1 text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer"
+              >
+                <LogOut size={16} /> Logout
+              </button>
+            </div>
+          ) : (
+            <>
+              <Link
+                to="/auth/login"
+                className="text-gray-700 hover:text-blue-600 font-medium px-4 py-2 transition"
+              >
+                Login
+              </Link>
+              <Link
+                to="/auth/register"
+                className="bg-blue-600 text-white px-5 py-2 rounded-lg font-medium hover:bg-blue-700 shadow-sm transition"
+              >
+                Sign Up
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Mobile Menu Button */}
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="md:hidden text-gray-700 focus:outline-none text-2xl"
+          className="md:hidden text-gray-700 focus:outline-none p-1"
+          aria-label="Toggle Menu"
         >
-          {isOpen ? "✕" : "☰"}
+          {isOpen ? <X size={26} /> : <Menu size={26} />}
         </button>
       </div>
 
-      {/* Mobile Dropdown */}
+      {/* Mobile Dropdown Menu */}
       {isOpen && (
-        <div className="md:hidden bg-white border-t px-4 py-4 space-y-3 flex flex-col">
-          <Link to="/" onClick={() => setIsOpen(false)} className="text-gray-700 font-medium">Home</Link>
-          <Link to="/listings" onClick={() => setIsOpen(false)} className="text-gray-700 font-medium">Properties</Link>
-          <Link to="/dashboard/add-property" onClick={() => setIsOpen(false)} className="text-gray-700 font-medium">Post Ad</Link>
-          <Link to="/dashboard/my-bookings" onClick={() => setIsOpen(false)} className="text-gray-700 font-medium">Dashboard</Link>
-          <hr />
-          <div className="flex gap-3 pt-2">
-            <Link to="/auth/login" onClick={() => setIsOpen(false)} className="w-1/2 text-center border border-blue-600 text-blue-600 py-2 rounded-lg">Login</Link>
-            <Link to="/auth/register" onClick={() => setIsOpen(false)} className="w-1/2 text-center bg-blue-600 text-white py-2 rounded-lg">Sign Up</Link>
-          </div>
+        <div className="md:hidden bg-white border-t border-gray-100 px-4 py-4 space-y-2 flex flex-col shadow-lg">
+          <NavLink to="/" onClick={() => setIsOpen(false)} className={mobileLinkClass}>
+            Home
+          </NavLink>
+          <NavLink to="/listings" onClick={() => setIsOpen(false)} className={mobileLinkClass}>
+            Properties
+          </NavLink>
+          <NavLink to="/featured" onClick={() => setIsOpen(false)} className={mobileLinkClass}>
+            Featured
+          </NavLink>
+          <NavLink
+            to="/dashboard/add-property"
+            onClick={() => setIsOpen(false)}
+            className={mobileLinkClass}
+          >
+            Post Ad
+          </NavLink>
+          <NavLink
+            to="/dashboard/my-bookings"
+            onClick={() => setIsOpen(false)}
+            className={mobileLinkClass}
+          >
+            Dashboard
+          </NavLink>
+
+          <hr className="my-2 border-gray-100" />
+
+          {user ? (
+            <div className="flex items-center justify-between pt-2 px-2">
+              <span className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+                <User size={16} className="text-blue-600" />
+                {user.fullName || user.name}
+              </span>
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-1 text-red-600 bg-red-50 px-3 py-1.5 rounded-lg text-sm font-medium"
+              >
+                <LogOut size={16} /> Logout
+              </button>
+            </div>
+          ) : (
+            <div className="flex gap-3 pt-2">
+              <Link
+                to="/auth/login"
+                onClick={() => setIsOpen(false)}
+                className="w-1/2 text-center border border-blue-600 text-blue-600 py-2 rounded-lg font-medium"
+              >
+                Login
+              </Link>
+              <Link
+                to="/auth/register"
+                onClick={() => setIsOpen(false)}
+                className="w-1/2 text-center bg-blue-600 text-white py-2 rounded-lg font-medium"
+              >
+                Sign Up
+              </Link>
+            </div>
+          )}
         </div>
       )}
     </header>

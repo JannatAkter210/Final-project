@@ -1,32 +1,32 @@
 import { useState, useEffect } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
-import { MapPin, BedDouble, Bath, Maximize, CheckCircle } from "lucide-react";
+import { useParams, Link } from "react-router-dom";
+import {
+  MapPin,
+  BedDouble,
+  Bath,
+  Layers,
+  Calendar,
+  Phone,
+  CheckCircle2,
+  ArrowLeft,
+} from "lucide-react";
 import axiosInstance from "../api/axiosInstance";
-import useAuth from "../hooks/useAuth";
-import Modal from "../components/ui/Modal";
-import Button from "../components/ui/Button";
-import Input from "../components/ui/Input";
 import Loader from "../components/ui/Loader";
 
 const PropertyDetails = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const { user } = useAuth();
-
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [moveInDate, setMoveInDate] = useState("");
-  const [phone, setPhone] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [visitDate, setVisitDate] = useState("");
+  const [bookingSent, setBookingSent] = useState(false);
 
   useEffect(() => {
     const fetchProperty = async () => {
       try {
         const res = await axiosInstance.get(`/listings/${id}`);
-        setProperty(res.data.listing);
+        setProperty(res.data);
       } catch (err) {
-        console.error("Failed to fetch property:", err);
+        console.error("Failed to fetch property details:", err);
       } finally {
         setLoading(false);
       }
@@ -34,30 +34,21 @@ const PropertyDetails = () => {
     fetchProperty();
   }, [id]);
 
-  const handleOpenBooking = () => {
-    if (!user) {
-      navigate("/auth/login");
-      return;
-    }
-    setIsModalOpen(true);
-  };
-
-  const handleBookingConfirm = async (e) => {
+  const handleBookingRequest = async (e) => {
     e.preventDefault();
-    setSubmitting(true);
     try {
       await axiosInstance.post("/bookings", {
-        listingId: property._id,
-        moveInDate,
-        phone,
+        propertyId: property._id,
+        propertyTitle: property.title,
+        location: property.location,
+        visitDate,
+        status: "Pending",
       });
-      setIsModalOpen(false);
-      alert("Booking request saved to database!");
-      navigate("/dashboard/my-bookings");
+      setBookingSent(true);
+      alert("Visit request sent successfully!");
     } catch (err) {
-      alert(err.response?.data?.message || "Booking failed");
-    } finally {
-      setSubmitting(false);
+      console.error("Booking error:", err);
+      alert("Could not send request. Please try again.");
     }
   };
 
@@ -65,67 +56,132 @@ const PropertyDetails = () => {
   if (!property) return <div className="text-center py-20 text-gray-500">Property not found.</div>;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <Link to="/listings" className="text-blue-600 hover:underline text-sm font-medium inline-block">
-        ← Back to Properties
+    <div className="max-w-5xl mx-auto p-6 my-6 space-y-8">
+      <Link to="/listings" className="inline-flex items-center gap-2 text-blue-600 font-medium hover:underline">
+        <ArrowLeft size={18} /> Back to All Properties
       </Link>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <img
-          src={property.image}
-          alt={property.title}
-          className="w-full h-80 md:h-[420px] object-cover"
-        />
+      {/* Main Image & Header */}
+      <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-xs">
+        <div className="h-72 sm:h-96 bg-gray-100 relative">
+          <img src={property.image} alt={property.title} className="w-full h-full object-cover" />
+          <span className="absolute top-4 left-4 bg-blue-600 text-white text-sm font-semibold px-4 py-1.5 rounded-xl">
+            {property.type}
+          </span>
+        </div>
 
-        <div className="p-8 grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="md:col-span-2 space-y-4">
-            <span className="bg-blue-100 text-blue-700 text-xs font-bold px-3 py-1 rounded-full">
-              {property.type}
-            </span>
-
-            <h1 className="text-3xl font-bold text-gray-900">{property.title}</h1>
-            <p className="text-gray-600 flex items-center gap-1.5">
-              <MapPin size={18} className="text-blue-600" /> {property.location}
-            </p>
-
-            <div className="flex flex-wrap gap-6 py-4 border-y border-gray-100 text-gray-700 font-medium">
-              <span className="flex items-center gap-2"><BedDouble size={18} className="text-blue-600" /> {property.beds} Bedrooms</span>
-              <span className="flex items-center gap-2"><Bath size={18} className="text-blue-600" /> {property.baths} Bathrooms</span>
-              <span className="flex items-center gap-2"><Maximize size={18} className="text-blue-600" /> {property.size} sqft</span>
+        <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Left 2 Columns: Details */}
+          <div className="lg:col-span-2 space-y-6">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">{property.title}</h1>
+              <p className="text-gray-500 flex items-center gap-1.5 mt-2">
+                <MapPin size={18} className="text-blue-600" /> {property.location}
+              </p>
             </div>
 
+            {/* Key Specs */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-gray-50 p-4 rounded-2xl border border-gray-100">
+              <div>
+                <p className="text-xs text-gray-500">Bedrooms</p>
+                <p className="font-bold text-gray-800 flex items-center gap-1.5 mt-1">
+                  <BedDouble size={18} className="text-blue-600" /> {property.beds || 1} Beds
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Bathrooms</p>
+                <p className="font-bold text-gray-800 flex items-center gap-1.5 mt-1">
+                  <Bath size={18} className="text-blue-600" /> {property.baths || 1} Baths
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Floor</p>
+                <p className="font-bold text-gray-800 flex items-center gap-1.5 mt-1">
+                  <Layers size={18} className="text-blue-600" /> {property.floor || "N/A"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Available From</p>
+                <p className="font-bold text-gray-800 flex items-center gap-1.5 mt-1">
+                  <Calendar size={18} className="text-blue-600" /> {property.availableFrom || "Now"}
+                </p>
+              </div>
+            </div>
+
+            {/* Amenities */}
+            {property.amenities?.length > 0 && (
+              <div>
+                <h3 className="font-bold text-lg text-gray-800 mb-3">Facilities & Amenities</h3>
+                <div className="flex flex-wrap gap-2">
+                  {property.amenities.map((item, idx) => (
+                    <span
+                      key={idx}
+                      className="bg-green-50 text-green-700 border border-green-200 px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1"
+                    >
+                      <CheckCircle2 size={14} /> {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Description */}
             <div>
-              <h3 className="text-lg font-bold text-gray-800 mb-2">Description & Facilities</h3>
-              <p className="text-gray-600 leading-relaxed">
-                {property.description || "Modern space with 24/7 security, lift, and utility facilities."}
+              <h3 className="font-bold text-lg text-gray-800 mb-2">Description</h3>
+              <p className="text-gray-600 text-sm leading-relaxed">
+                {property.description || "No additional description provided."}
               </p>
             </div>
           </div>
 
-          <div className="bg-gray-50 p-6 rounded-xl border border-gray-200 h-fit space-y-4">
-            <p className="text-sm text-gray-500">Monthly Rent</p>
-            <p className="text-3xl font-extrabold text-blue-600">৳ {property.rent?.toLocaleString()}</p>
-            <hr />
-            <div className="text-sm space-y-1 text-gray-700">
-              <p><strong>Owner:</strong> {property.owner?.name || "Verified Owner"}</p>
-              <p><strong>Email:</strong> {property.owner?.email}</p>
+          {/* Right Column: Rent, Contact & Request Visit */}
+          <div className="bg-blue-50/60 p-6 rounded-2xl border border-blue-100 h-fit space-y-5">
+            <div>
+              <p className="text-sm text-gray-500">Monthly Rent</p>
+              <p className="text-3xl font-extrabold text-blue-600">
+                ৳ {property.rent} <span className="text-sm font-normal text-gray-500">/ month</span>
+              </p>
             </div>
-            <Button onClick={handleOpenBooking} className="w-full py-3">
-              Request Booking
-            </Button>
+
+            {property.contactPhone && (
+              <div className="bg-white p-3.5 rounded-xl border border-blue-100 flex items-center gap-3">
+                <div className="w-10 h-10 bg-green-100 text-green-600 rounded-lg flex items-center justify-center">
+                  <Phone size={20} />
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Owner Contact</p>
+                  <p className="font-bold text-gray-800">{property.contactPhone}</p>
+                </div>
+              </div>
+            )}
+
+            {bookingSent ? (
+              <div className="bg-green-100 text-green-800 p-4 rounded-xl text-sm font-medium text-center">
+                ✓ Your visit request has been submitted! Check your Dashboard.
+              </div>
+            ) : (
+              <form onSubmit={handleBookingRequest} className="space-y-3">
+                <label className="block text-sm font-medium text-gray-700">
+                  Select Preferred Visit Date
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={visitDate}
+                  onChange={(e) => setVisitDate(e.target.value)}
+                  className="w-full p-2.5 bg-white border border-gray-300 rounded-xl text-sm focus:outline-none focus:border-blue-500"
+                />
+                <button
+                  type="submit"
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition cursor-pointer"
+                >
+                  Request Property Visit
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </div>
-
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Confirm Booking Request">
-        <form onSubmit={handleBookingConfirm} className="space-y-4">
-          <Input label="Preferred Move-in Date" type="date" value={moveInDate} onChange={(e) => setMoveInDate(e.target.value)} required />
-          <Input label="Your Phone Number" type="tel" placeholder="017XXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} required />
-          <Button type="submit" className="w-full" disabled={submitting}>
-            <CheckCircle size={18} /> {submitting ? "Submitting..." : "Submit Request"}
-          </Button>
-        </form>
-      </Modal>
     </div>
   );
 };
