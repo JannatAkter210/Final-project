@@ -1,76 +1,39 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import axiosInstance from "../api/axiosInstance";
 import PropertyCard from "../components/PropertyCard";
-
-import familyImg from "../assets/family.jpg";
-import bachelorImg from "../assets/bachelor.jpg";
-import subletImg from "../assets/sublet.jpg";
-import officeImg from "../assets/office.jpg";
-
-const allProperties = [
-  {
-    id: 1,
-    title: "Luxury 3 Bed Family Apartment",
-    location: "Dhanmondi 27, Dhaka",
-    rent: 32000,
-    type: "Family",
-    beds: 3,
-    baths: 3,
-    size: 1450,
-    image: familyImg,
-  },
-  {
-    id: 2,
-    title: "Modern Bachelor Flat (2 Seats Available)",
-    location: "Mirpur-10, Dhaka",
-    rent: 6500,
-    type: "Bachelor",
-    beds: 2,
-    baths: 2,
-    size: 950,
-    image: bachelorImg,
-  },
-  {
-    id: 3,
-    title: "Sunny Sublet Room with Attached Bath",
-    location: "Uttara Sector 7, Dhaka",
-    rent: 11000,
-    type: "Sublet",
-    beds: 1,
-    baths: 1,
-    size: 500,
-    image: subletImg,
-  },
-  {
-    id: 4,
-    title: "Spacious Office Space on Main Road",
-    location: "Banani, Dhaka",
-    rent: 55000,
-    type: "Commercial",
-    beds: 4,
-    baths: 2,
-    size: 2200,
-    image: officeImg,
-  },
-];
+import Loader from "../components/ui/Loader";
 
 const Listing = () => {
+  const [properties, setProperties] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedType, setSelectedType] = useState("All");
 
-  const filtered = allProperties.filter((item) => {
-    const matchesSearch =
-      item.title.toLowerCase().includes(search.toLowerCase()) ||
-      item.location.toLowerCase().includes(search.toLowerCase());
-    const matchesType = selectedType === "All" || item.type === selectedType;
-    return matchesSearch && matchesType;
-  });
+  useEffect(() => {
+    const fetchListings = async () => {
+      setLoading(true);
+      try {
+        const res = await axiosInstance.get("/listings", {
+          params: { search, type: selectedType },
+        });
+        setProperties(res.data.listings || []);
+      } catch (err) {
+        console.error("Failed to fetch listings:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchListings();
+  }, [search, selectedType]);
 
   return (
     <div className="space-y-8">
+      {/* Header & Filter Bar */}
       <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Explore All Properties</h1>
-          <p className="text-sm text-gray-500">Showing {filtered.length} available spaces</p>
+          <p className="text-sm text-gray-500">Showing {properties.length} available spaces from database</p>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
@@ -95,15 +58,18 @@ const Listing = () => {
         </div>
       </div>
 
-      {filtered.length > 0 ? (
+      {/* Property Grid */}
+      {loading ? (
+        <Loader />
+      ) : properties.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {filtered.map((property) => (
-            <PropertyCard key={property.id} property={property} />
+          {properties.map((property) => (
+            <PropertyCard key={property._id} property={property} />
           ))}
         </div>
       ) : (
         <div className="text-center py-16 bg-white rounded-xl border">
-          <p className="text-gray-500 text-lg">No properties found matching your filter.</p>
+          <p className="text-gray-500 text-lg">No properties found. Try adding one from Dashboard!</p>
         </div>
       )}
     </div>

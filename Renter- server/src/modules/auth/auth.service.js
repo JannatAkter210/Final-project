@@ -1,43 +1,46 @@
-import User from "./user.model.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import User from "./user.model.js";
 
-export const registerUser = async (email, password) => {
+const generateToken = (id) => {
+  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "7d" });
+};
+
+export const registerUser = async (data) => {
+  const { fullName, name, email, password } = data;
+  const userName = fullName || name;
+
   const exists = await User.findOne({ email });
-
   if (exists) {
-    throw Object.assign(new Error("Email already registered"), { statusCode: 400 });
+    throw new Error("User already exists with this email");
   }
 
-  const hashed = await bcrypt.hash(data.password, 10);
-
+  const hashedPassword = await bcrypt.hash(password, 10);
   const user = await User.create({
-    ...data,
-    password: hashed,
+    fullName: userName,
+    email,
+    password: hashedPassword,
   });
 
-  const userObj = user.toObject();
-  delete userObj.password;
-
-  return { user: userObj, token: signToken(user._id) };
-
+  return {
+    user: { id: user._id, fullName: user.fullName, name: user.fullName, email: user.email },
+    token: generateToken(user._id),
+  };
 };
 
-export const loginUserService = async (email, password) => {
-    const loginUser = await User.findOne({ email }).select("+password");
-    if (!loginUser || !(await bcrypt.compare(password, loginUser.password))) {
-        throw Object.assign(new Error("Invalid email or password"), { statusCode: 401 });
-    } 
-    console.log(loginUser);
-    loginUser.password = undefined;
-    return { user: loginUser, token: signToken(loginUser._id) };
-        
-};
+export const loginUserService = async ({ email, password }) => {
+  const user = await User.findOne({ email });
+  if (!user) {
+    throw new Error("Invalid email or password");
+  }
 
-const signToken = (id) => {
-  return jwt.sign(
-    { id },
-    process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRED || "7d" }
-  );
+  const isMatch = await bcrypt.compare(password, user.password);
+  if (!isMatch) {
+    throw new Error("Invalid email or password");
+  }
+
+  return {
+    user: { id: user._id, fullName: user.fullName, name: user.fullName, email: user.email },
+    token: generateToken(user._id),
+  };
 };

@@ -1,33 +1,51 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import useAuth from "../hooks/useAuth";
+import axiosInstance from "../api/axiosInstance";
+import Input from "../components/ui/Input";
+import Button from "../components/ui/Button";
 
 const Login = () => {
-  const handleLogin = (e) => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const { loginUser } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from?.pathname || "/dashboard/my-bookings";
+
+  const handleLogin = async (e) => {
     e.preventDefault();
-    // এখানে আপনার লগইন লজিক বা Firebase/Backend API যোগ করবেন
-    console.log("Login submitted");
+    setError("");
+    setLoading(true);
+    try {
+      const res = await axiosInstance.post("/auth/login", { email, password });
+      loginUser(res.data.user, res.data.token);
+      navigate(from, { replace: true });
+    } catch (err) {
+      setError(err.response?.data?.message || "Invalid email or password");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <form onSubmit={handleLogin} className="space-y-4">
-      <h2 className="text-2xl font-bold text-center text-gray-800">Login</h2>
-      <div>
-        <label className="block text-sm font-medium text-gray-700">Email</label>
-        <input type="email" required className="w-full border p-2 rounded mt-1" placeholder="you@example.com" />
-      </div>
-      <div>
-        <label className="block text-sm font-medium text-gray-700">Password</label>
-        <input type="password" required className="w-full border p-2 rounded mt-1" placeholder="••••••••" />
-      </div>
-      <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700">
-        Sign In
-      </button>
+      <h2 className="text-2xl font-bold text-center text-gray-800">Welcome Back</h2>
+      {error && <p className="bg-red-50 text-red-600 text-sm p-2.5 rounded-lg text-center">{error}</p>}
+      <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
+      <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
+      <Button type="submit" className="w-full" disabled={loading}>
+        {loading ? "Signing In..." : "Sign In"}
+      </Button>
       <p className="text-sm text-center text-gray-600">
         Don't have an account?{" "}
-        <Link to="/auth/register" className="text-blue-600 hover:underline">Register</Link>
+        <Link to="/auth/register" className="text-blue-600 font-semibold hover:underline">Register</Link>
       </p>
     </form>
   );
 };
 
 export default Login;
-
