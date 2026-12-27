@@ -1,7 +1,6 @@
 import axios from "axios";
 
 const axiosInstance = axios.create({
-  // এখানে আপনার Render-এর সম্পূর্ণ লাইভ লিংকটি বসান (শেষে /api থাকলে সেটিও দেবেন)
   baseURL: "https://onrender.com",
 });
 
