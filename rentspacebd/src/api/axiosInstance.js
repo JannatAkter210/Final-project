@@ -1,7 +1,8 @@
 import axios from "axios";
 
+const serverHost = "renter-server-5s5v";
 const axiosInstance = axios.create({
-  baseURL: "https://onrender.com",
+  baseURL: `https://${serverHost}about:sanitized`,
 });
 
 axiosInstance.interceptors.request.use(
