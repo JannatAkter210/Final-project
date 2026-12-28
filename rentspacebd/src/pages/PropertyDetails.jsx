@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import {
   MapPin,
   BedDouble,
@@ -11,171 +11,223 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import axiosInstance from "../api/axiosInstance";
+import useAuth from "../hooks/useAuth";
 import Loader from "../components/ui/Loader";
 
 const PropertyDetails = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
   const [visitDate, setVisitDate] = useState("");
-  const [bookingSent, setBookingSent] = useState(false);
+  const [tenantPhone, setTenantPhone] = useState("");
+  const [message, setMessage] = useState("");
+  const [bookingLoading, setBookingLoading] = useState(false);
 
   useEffect(() => {
     const fetchProperty = async () => {
       try {
         const res = await axiosInstance.get(`/listings/${id}`);
-        setProperty(res.data);
+        setProperty(res.data.listing || res.data.data || res.data);
       } catch (err) {
-        console.error("Failed to fetch property details:", err);
+        console.error("Error fetching property details:", err);
       } finally {
         setLoading(false);
       }
     };
+
     fetchProperty();
   }, [id]);
 
-  const handleBookingRequest = async (e) => {
+  const handleBooking = async (e) => {
     e.preventDefault();
+    if (!user) {
+      alert("Please login first to book a visit!");
+      navigate("/auth/login");
+      return;
+    }
+
+    setBookingLoading(true);
     try {
       await axiosInstance.post("/bookings", {
-        propertyId: property._id,
+        listingId: property._id,
         propertyTitle: property.title,
         location: property.location,
         visitDate,
-        status: "Pending",
+        tenantName: user.fullName || user.name,
+        tenantPhone,
+        message,
       });
-      setBookingSent(true);
-      alert("Visit request sent successfully!");
+      alert("Visit request sent! You can track its status in your Dashboard.");
+      navigate("/dashboard/my-bookings");
     } catch (err) {
-      console.error("Booking error:", err);
-      alert("Could not send request. Please try again.");
+      console.error("Booking failed:", err);
+      alert(err.response?.data?.message || "Failed to send booking request.");
+    } finally {
+      setBookingLoading(false);
     }
   };
 
   if (loading) return <Loader />;
-  if (!property) return <div className="text-center py-20 text-gray-500">Property not found.</div>;
+  if (!property) {
+    return <p className="text-center py-16 text-gray-500">Property not found.</p>;
+  }
+
+  const currentUserId = user?.id || user?._id;
+  const ownerId = typeof property.owner === "object" ? property.owner?._id : property.owner;
+  const isOwnPost = Boolean(currentUserId && ownerId && currentUserId === ownerId);
 
   return (
-    <div className="max-w-5xl mx-auto p-6 my-6 space-y-8">
-      <Link to="/listings" className="inline-flex items-center gap-2 text-blue-600 font-medium hover:underline">
-        <ArrowLeft size={18} /> Back to All Properties
-      </Link>
+    <div className="max-w-5xl mx-auto p-4 sm:p-6 my-6 space-y-6">
+      <button
+        onClick={() => navigate(-1)}
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-blue-600 cursor-pointer"
+      >
+        <ArrowLeft size={16} /> Back to Properties
+      </button>
 
-      {/* Main Image & Header */}
-      <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-xs">
-        <div className="h-72 sm:h-96 bg-gray-100 relative">
-          <img src={property.image} alt={property.title} className="w-full h-full object-cover" />
-          <span className="absolute top-4 left-4 bg-blue-600 text-white text-sm font-semibold px-4 py-1.5 rounded-xl">
-            {property.type}
-          </span>
-        </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Left Side: Property Image & Full Details */}
+        <div className="lg:col-span-2 space-y-6 bg-white p-6 rounded-2xl border border-gray-200 shadow-xs">
+          <div className="relative h-72 sm:h-96 rounded-xl overflow-hidden bg-gray-100">
+            <img
+              src={property.image}
+              alt={property.title}
+              className="w-full h-full object-cover"
+            />
+            <span className="absolute top-4 left-4 bg-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+              {property.type}
+            </span>
+          </div>
 
-        <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left 2 Columns: Details */}
-          <div className="lg:col-span-2 space-y-6">
-            <div>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">{property.title}</h1>
-              <p className="text-gray-500 flex items-center gap-1.5 mt-2">
-                <MapPin size={18} className="text-blue-600" /> {property.location}
+              <p className="text-2xl font-extrabold text-blue-600">
+                ৳ {property.rent} <span className="text-xs font-normal text-gray-500">/ month</span>
               </p>
             </div>
+            <p className="text-gray-500 flex items-center gap-1.5 text-sm">
+              <MapPin size={16} className="text-blue-600" /> {property.location}
+            </p>
+          </div>
 
-            {/* Key Specs */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-gray-50 p-4 rounded-2xl border border-gray-100">
-              <div>
-                <p className="text-xs text-gray-500">Bedrooms</p>
-                <p className="font-bold text-gray-800 flex items-center gap-1.5 mt-1">
-                  <BedDouble size={18} className="text-blue-600" /> {property.beds || 1} Beds
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-500">Bathrooms</p>
-                <p className="font-bold text-gray-800 flex items-center gap-1.5 mt-1">
-                  <Bath size={18} className="text-blue-600" /> {property.baths || 1} Baths
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-500">Floor</p>
-                <p className="font-bold text-gray-800 flex items-center gap-1.5 mt-1">
-                  <Layers size={18} className="text-blue-600" /> {property.floor || "N/A"}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-500">Available From</p>
-                <p className="font-bold text-gray-800 flex items-center gap-1.5 mt-1">
-                  <Calendar size={18} className="text-blue-600" /> {property.availableFrom || "Now"}
-                </p>
-              </div>
+          {/* Key Specs */}
+          <div className="grid grid-cols-3 gap-4 py-4 border-y border-gray-100 text-sm">
+            <div className="flex items-center gap-2 text-gray-700">
+              <BedDouble size={18} className="text-blue-600" />
+              <span>{property.beds || 1} Bedrooms</span>
             </div>
-
-            {/* Amenities */}
-            {property.amenities?.length > 0 && (
-              <div>
-                <h3 className="font-bold text-lg text-gray-800 mb-3">Facilities & Amenities</h3>
-                <div className="flex flex-wrap gap-2">
-                  {property.amenities.map((item, idx) => (
-                    <span
-                      key={idx}
-                      className="bg-green-50 text-green-700 border border-green-200 px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1"
-                    >
-                      <CheckCircle2 size={14} /> {item}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Description */}
-            <div>
-              <h3 className="font-bold text-lg text-gray-800 mb-2">Description</h3>
-              <p className="text-gray-600 text-sm leading-relaxed">
-                {property.description || "No additional description provided."}
-              </p>
+            <div className="flex items-center gap-2 text-gray-700">
+              <Bath size={18} className="text-blue-600" />
+              <span>{property.baths || 1} Bathrooms</span>
+            </div>
+            <div className="flex items-center gap-2 text-gray-700">
+              <Layers size={18} className="text-blue-600" />
+              <span>{property.floor || "Ground Floor"}</span>
             </div>
           </div>
 
-          {/* Right Column: Rent, Contact & Request Visit */}
-          <div className="bg-blue-50/60 p-6 rounded-2xl border border-blue-100 h-fit space-y-5">
+          {/* Amenities */}
+          {property.amenities?.length > 0 && (
             <div>
-              <p className="text-sm text-gray-500">Monthly Rent</p>
-              <p className="text-3xl font-extrabold text-blue-600">
-                ৳ {property.rent} <span className="text-sm font-normal text-gray-500">/ month</span>
-              </p>
+              <h3 className="font-bold text-gray-800 mb-2">Facilities & Amenities</h3>
+              <div className="flex flex-wrap gap-2">
+                {property.amenities.map((item, idx) => (
+                  <span
+                    key={idx}
+                    className="bg-blue-50 text-blue-700 text-xs font-medium px-3 py-1.5 rounded-full flex items-center gap-1"
+                  >
+                    <CheckCircle2 size={14} /> {item}
+                  </span>
+                ))}
+              </div>
             </div>
+          )}
 
-            {property.contactPhone && (
-              <div className="bg-white p-3.5 rounded-xl border border-blue-100 flex items-center gap-3">
-                <div className="w-10 h-10 bg-green-100 text-green-600 rounded-lg flex items-center justify-center">
-                  <Phone size={20} />
-                </div>
-                <div>
-                  <p className="text-xs text-gray-500">Owner Contact</p>
-                  <p className="font-bold text-gray-800">{property.contactPhone}</p>
-                </div>
-              </div>
-            )}
+          {/* Description */}
+          <div>
+            <h3 className="font-bold text-gray-800 mb-1">Description</h3>
+            <p className="text-gray-600 text-sm leading-relaxed">
+              {property.description || "No additional description provided by the owner."}
+            </p>
+          </div>
+        </div>
 
-            {bookingSent ? (
-              <div className="bg-green-100 text-green-800 p-4 rounded-xl text-sm font-medium text-center">
-                ✓ Your visit request has been submitted! Check your Dashboard.
+        {/* Right Side: Owner Info & Request Visit Booking Form */}
+        <div className="space-y-6">
+          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs space-y-4">
+            <h3 className="text-lg font-bold text-gray-800">Owner Contact</h3>
+            <div className="p-3.5 bg-blue-50/60 rounded-xl flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center">
+                <Phone size={18} />
               </div>
+              <div>
+                <p className="text-xs text-gray-500">Direct Phone</p>
+                <p className="font-bold text-gray-800">{property.contactPhone}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs">
+            <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+              <Calendar size={18} className="text-blue-600" /> Request a Visit / Book
+            </h3>
+
+            {isOwnPost ? (
+              <p className="text-sm text-amber-700 bg-amber-50 p-3.5 rounded-xl">
+                This is your own property post. Other users can send visit requests here.
+              </p>
             ) : (
-              <form onSubmit={handleBookingRequest} className="space-y-3">
-                <label className="block text-sm font-medium text-gray-700">
-                  Select Preferred Visit Date
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={visitDate}
-                  onChange={(e) => setVisitDate(e.target.value)}
-                  className="w-full p-2.5 bg-white border border-gray-300 rounded-xl text-sm focus:outline-none focus:border-blue-500"
-                />
+              <form onSubmit={handleBooking} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">
+                    Preferred Visit Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={visitDate}
+                    onChange={(e) => setVisitDate(e.target.value)}
+                    className="w-full p-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">
+                    Your Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="e.g. 017XXXXXXXX"
+                    value={tenantPhone}
+                    onChange={(e) => setTenantPhone(e.target.value)}
+                    className="w-full p-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">
+                    Message (Optional)
+                  </label>
+                  <textarea
+                    rows="2"
+                    placeholder="e.g. I want to visit around 4 PM..."
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    className="w-full p-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
+                  ></textarea>
+                </div>
+
                 <button
                   type="submit"
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition cursor-pointer"
+                  disabled={bookingLoading}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
                 >
-                  Request Property Visit
+                  {bookingLoading ? "Sending Request..." : "Confirm Visit Booking"}
                 </button>
               </form>
             )}

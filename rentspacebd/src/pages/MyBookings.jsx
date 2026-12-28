@@ -12,12 +12,20 @@ const MyBookings = () => {
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        const [bookingsRes, postsRes] = await Promise.all([
-          axiosInstance.get("/bookings"),
+        const [bookingsResult, postsResult] = await Promise.allSettled([
+          axiosInstance.get("/bookings/my-bookings"),
           axiosInstance.get("/listings/my-posts"),
         ]);
-        setBookings(bookingsRes.data.bookings || bookingsRes.data || []);
-        setMyPosts(postsRes.data.listings || []);
+
+        if (bookingsResult.status === "fulfilled") {
+          const bData = bookingsResult.value.data;
+          setBookings(bData.bookings || bData.data || (Array.isArray(bData) ? bData : []));
+        }
+
+        if (postsResult.status === "fulfilled") {
+          const pData = postsResult.value.data;
+          setMyPosts(pData.listings || pData.data || []);
+        }
       } catch (err) {
         console.error("Failed to load dashboard data:", err);
       } finally {
@@ -37,6 +45,18 @@ const MyBookings = () => {
     } catch (err) {
       console.error("Delete failed:", err);
       alert("Failed to delete post.");
+    }
+  };
+
+  const handleCancelBooking = async (id) => {
+    if (!window.confirm("Cancel this visit booking request?")) return;
+    try {
+      await axiosInstance.delete(`/bookings/${id}`);
+      setBookings((prev) => prev.filter((b) => b._id !== id));
+      alert("Booking request cancelled.");
+    } catch (err) {
+      console.error("Cancel booking failed:", err);
+      alert("Failed to cancel booking.");
     }
   };
 
@@ -131,11 +151,11 @@ const MyBookings = () => {
               >
                 <div className="space-y-1">
                   <h3 className="font-bold text-lg text-gray-800">
-                    {booking.propertyTitle || "Property Visit Request"}
+                    {booking.propertyTitle || booking.listing?.title || "Property Visit Request"}
                   </h3>
                   <p className="text-sm text-gray-500 flex items-center gap-1.5">
                     <MapPin size={14} className="text-blue-600" />
-                    {booking.location || "Dhaka"}
+                    {booking.location || booking.listing?.location || "Dhaka"}
                   </p>
                   <p className="text-xs text-gray-500 flex items-center gap-1.5 pt-1">
                     <Calendar size={14} /> Visit Date:{" "}
@@ -145,17 +165,27 @@ const MyBookings = () => {
                   </p>
                 </div>
 
-                <span
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 w-fit ${
-                    booking.status === "Approved"
-                      ? "bg-green-100 text-green-700"
-                      : booking.status === "Rejected"
-                      ? "bg-red-100 text-red-700"
-                      : "bg-amber-100 text-amber-700"
-                  }`}
-                >
-                  <Clock size={14} /> {booking.status || "Pending"}
-                </span>
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 w-fit ${
+                      booking.status === "Approved"
+                        ? "bg-green-100 text-green-700"
+                        : booking.status === "Rejected"
+                        ? "bg-red-100 text-red-700"
+                        : "bg-amber-100 text-amber-700"
+                    }`}
+                  >
+                    <Clock size={14} /> {booking.status || "Pending"}
+                  </span>
+
+                  <button
+                    onClick={() => handleCancelBooking(booking._id)}
+                    title="Cancel Booking"
+                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
