@@ -15,6 +15,7 @@ const AdminDashboard = () => {
   const [properties, setProperties] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [activeTab, setActiveTab] = useState("properties");
+  const [filterStatus, setFilterStatus] = useState("all"); // 'all' | 'pending'
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -90,6 +91,11 @@ const AdminDashboard = () => {
 
   if (loading) return <Loader />;
 
+  const displayedProperties =
+    filterStatus === "pending"
+      ? properties.filter((p) => p.status === "pending")
+      : properties;
+
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-8 my-4">
       {/* Admin Header */}
@@ -105,9 +111,19 @@ const AdminDashboard = () => {
         </p>
       </div>
 
-      {/* Overview Stats */}
+      {/* Clickable Overview Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs flex items-center gap-4">
+        <div
+          onClick={() => {
+            setActiveTab("properties");
+            setFilterStatus("all");
+          }}
+          className={`bg-white p-6 rounded-2xl border shadow-xs flex items-center gap-4 cursor-pointer transition hover:shadow-md ${
+            activeTab === "properties" && filterStatus === "all"
+              ? "border-blue-500 ring-2 ring-blue-100"
+              : "border-gray-200"
+          }`}
+        >
           <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
             <Building2 size={24} />
           </div>
@@ -117,7 +133,17 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs flex items-center gap-4">
+        <div
+          onClick={() => {
+            setActiveTab("properties");
+            setFilterStatus("pending");
+          }}
+          className={`bg-white p-6 rounded-2xl border shadow-xs flex items-center gap-4 cursor-pointer transition hover:shadow-md ${
+            activeTab === "properties" && filterStatus === "pending"
+              ? "border-amber-500 ring-2 ring-amber-100"
+              : "border-gray-200"
+          }`}
+        >
           <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
             <CheckCircle2 size={24} />
           </div>
@@ -129,7 +155,14 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs flex items-center gap-4">
+        <div
+          onClick={() => setActiveTab("bookings")}
+          className={`bg-white p-6 rounded-2xl border shadow-xs flex items-center gap-4 cursor-pointer transition hover:shadow-md ${
+            activeTab === "bookings"
+              ? "border-purple-500 ring-2 ring-purple-100"
+              : "border-gray-200"
+          }`}
+        >
           <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
             <CalendarCheck size={24} />
           </div>
@@ -141,16 +174,33 @@ const AdminDashboard = () => {
       </div>
 
       {/* Tabs Switcher */}
-      <div className="flex gap-3 border-b border-gray-200 pb-3">
+      <div className="flex flex-wrap gap-3 border-b border-gray-200 pb-3">
         <button
-          onClick={() => setActiveTab("properties")}
+          onClick={() => {
+            setActiveTab("properties");
+            setFilterStatus("all");
+          }}
           className={`px-5 py-2 rounded-xl text-sm font-semibold transition cursor-pointer ${
-            activeTab === "properties"
+            activeTab === "properties" && filterStatus === "all"
               ? "bg-blue-600 text-white"
               : "bg-gray-100 text-gray-700 hover:bg-gray-200"
           }`}
         >
-          Manage Properties ({properties.length})
+          All Properties ({properties.length})
+        </button>
+
+        <button
+          onClick={() => {
+            setActiveTab("properties");
+            setFilterStatus("pending");
+          }}
+          className={`px-5 py-2 rounded-xl text-sm font-semibold transition cursor-pointer ${
+            activeTab === "properties" && filterStatus === "pending"
+              ? "bg-amber-500 text-white"
+              : "bg-amber-50 text-amber-700 hover:bg-amber-100"
+          }`}
+        >
+          Pending Approval ({properties.filter((p) => p.status === "pending").length})
         </button>
 
         <button
@@ -179,7 +229,7 @@ const AdminDashboard = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 text-sm">
-                {properties.map((item) => (
+                {displayedProperties.map((item) => (
                   <tr key={item._id} className="hover:bg-gray-50/70">
                     <td className="p-4 flex items-center gap-3">
                       <img
@@ -227,8 +277,10 @@ const AdminDashboard = () => {
               </tbody>
             </table>
           </div>
-          {properties.length === 0 && (
-            <p className="text-center py-10 text-gray-500">No properties found.</p>
+          {displayedProperties.length === 0 && (
+            <p className="text-center py-10 text-gray-500">
+              No properties found in this tab.
+            </p>
           )}
         </div>
       )}
