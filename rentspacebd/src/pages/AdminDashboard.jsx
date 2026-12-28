@@ -14,7 +14,7 @@ import Loader from "../components/ui/Loader";
 const AdminDashboard = () => {
   const [properties, setProperties] = useState([]);
   const [bookings, setBookings] = useState([]);
-  const [activeTab, setActiveTab] = useState("properties"); // 'properties' | 'bookings'
+  const [activeTab, setActiveTab] = useState("properties");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -22,7 +22,7 @@ const AdminDashboard = () => {
       setLoading(true);
       try {
         const [listingsRes, bookingsRes] = await Promise.all([
-          axiosInstance.get("/listings"),
+          axiosInstance.get("/listings?all=true"),
           axiosInstance.get("/bookings"),
         ]);
         setProperties(listingsRes.data.listings || []);
@@ -36,6 +36,20 @@ const AdminDashboard = () => {
 
     fetchAdminData();
   }, []);
+
+  // Approve Property Post
+  const handleApproveProperty = async (id) => {
+    try {
+      await axiosInstance.patch(`/listings/${id}`, { status: "approved" });
+      setProperties((prev) =>
+        prev.map((item) => (item._id === id ? { ...item, status: "approved" } : item))
+      );
+      alert("Property approved and published live!");
+    } catch (err) {
+      console.error("Approve failed:", err);
+      alert("Failed to approve property.");
+    }
+  };
 
   // Delete any property
   const handleDeleteProperty = async (id) => {
@@ -69,18 +83,16 @@ const AdminDashboard = () => {
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-8 my-4">
       {/* Admin Header */}
-      <div className="bg-gradient-to-r from-indigo-900 via-blue-900 to-slate-900 text-white p-6 sm:p-8 rounded-2xl shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider bg-amber-400/20 text-amber-300 px-3 py-1 rounded-full">
-            <ShieldAlert size={14} /> Admin Control Panel
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-bold mt-2">
-            RentSpace BD Admin Dashboard
-          </h1>
-          <p className="text-blue-200 text-sm mt-1">
-            Monitor all listed properties and approve or reject tenant visit requests.
-          </p>
-        </div>
+      <div className="bg-gradient-to-r from-indigo-900 via-blue-900 to-slate-900 text-white p-6 sm:p-8 rounded-2xl shadow-md">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider bg-amber-400/20 text-amber-300 px-3 py-1 rounded-full">
+          <ShieldAlert size={14} /> Admin Control Panel
+        </span>
+        <h1 className="text-2xl sm:text-3xl font-bold mt-2">
+          RentSpace BD Admin Dashboard
+        </h1>
+        <p className="text-blue-200 text-sm mt-1">
+          Approve user property posts before they go live and manage tenant visit requests.
+        </p>
       </div>
 
       {/* Overview Stats */}
@@ -96,24 +108,24 @@ const AdminDashboard = () => {
         </div>
 
         <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-            <CalendarCheck size={24} />
-          </div>
-          <div>
-            <p className="text-sm text-gray-500">Total Booking Requests</p>
-            <h3 className="text-2xl font-extrabold text-gray-800">{bookings.length}</h3>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
             <CheckCircle2 size={24} />
           </div>
           <div>
-            <p className="text-sm text-gray-500">Pending Approvals</p>
+            <p className="text-sm text-gray-500">Pending Property Posts</p>
             <h3 className="text-2xl font-extrabold text-gray-800">
-              {bookings.filter((b) => (b.status || "Pending") === "Pending").length}
+              {properties.filter((p) => p.status === "pending").length}
             </h3>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+            <CalendarCheck size={24} />
+          </div>
+          <div>
+            <p className="text-sm text-gray-500">Booking Requests</p>
+            <h3 className="text-2xl font-extrabold text-gray-800">{bookings.length}</h3>
           </div>
         </div>
       </div>
@@ -151,10 +163,9 @@ const AdminDashboard = () => {
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200 text-xs uppercase text-gray-500">
                   <th className="p-4">Property</th>
-                  <th className="p-4">Category</th>
                   <th className="p-4">Rent</th>
-                  <th className="p-4">Contact</th>
-                  <th className="p-4 text-right">Action</th>
+                  <th className="p-4">Status</th>
+                  <th className="p-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 text-sm">
@@ -169,18 +180,31 @@ const AdminDashboard = () => {
                       <div>
                         <p className="font-bold text-gray-800">{item.title}</p>
                         <p className="text-xs text-gray-500 flex items-center gap-1">
-                          <MapPin size={12} /> {item.location}
+                          <MapPin size={12} /> {item.location} • {item.type}
                         </p>
                       </div>
                     </td>
+                    <td className="p-4 font-bold text-gray-800">৳ {item.rent}</td>
                     <td className="p-4">
-                      <span className="bg-blue-50 text-blue-600 px-2.5 py-1 rounded-md text-xs font-semibold">
-                        {item.type}
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-xs font-semibold capitalize ${
+                          item.status === "pending"
+                            ? "bg-amber-100 text-amber-700"
+                            : "bg-green-100 text-green-700"
+                        }`}
+                      >
+                        {item.status || "approved"}
                       </span>
                     </td>
-                    <td className="p-4 font-bold text-gray-800">৳ {item.rent}</td>
-                    <td className="p-4 text-gray-600">{item.contactPhone || "N/A"}</td>
-                    <td className="p-4 text-right">
+                    <td className="p-4 text-right space-x-2">
+                      {item.status === "pending" && (
+                        <button
+                          onClick={() => handleApproveProperty(item._id)}
+                          className="bg-green-50 text-green-700 hover:bg-green-600 hover:text-white border border-green-200 px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1 text-xs font-semibold cursor-pointer"
+                        >
+                          <CheckCircle2 size={14} /> Approve
+                        </button>
+                      )}
                       <button
                         onClick={() => handleDeleteProperty(item._id)}
                         className="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-200 px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1 text-xs font-semibold cursor-pointer"

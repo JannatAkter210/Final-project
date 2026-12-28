@@ -106,12 +106,15 @@ const AddProperty = () => {
 
     setLoading(true);
     try {
-      await axiosInstance.post("/listings", formData);
-      alert("Property added successfully!");
-      navigate("/listings");
+      const res = await axiosInstance.post("/listings", formData);
+      alert(
+        res.data?.message ||
+          "Property submitted! It will appear on the site once approved by Admin."
+      );
+      navigate("/dashboard/my-bookings");
     } catch (error) {
       console.error("Failed to add property:", error);
-      alert("Failed to add property. Please check your connection.");
+      alert(error.response?.data?.message || "Failed to add property. Please try again.");
     } finally {
       setLoading(false);
     }

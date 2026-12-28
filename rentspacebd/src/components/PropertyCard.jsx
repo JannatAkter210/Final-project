@@ -1,9 +1,19 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { MapPin, Trash2, ArrowRight, BedDouble, Bath, Layers, Heart } from "lucide-react";
+import useAuth from "../hooks/useAuth";
 
 const PropertyCard = ({ property, onDelete }) => {
-  const { _id, title, location, rent, type, image, beds, baths, floor } = property;
+  const { _id, title, location, rent, type, image, beds, baths, floor, owner } = property;
+  const { user } = useAuth();
+
+  // চেক করা হচ্ছে লগইন করা ইউজার এই পোস্টের মালিক অথবা Admin কি না
+  const currentUserId = user?.id || user?._id;
+  const ownerId = typeof owner === "object" ? owner?._id : owner;
+  const canDelete =
+    Boolean(onDelete) &&
+    Boolean(user) &&
+    (user.role === "admin" || (ownerId && currentUserId && ownerId === currentUserId));
 
   const [saved, setSaved] = useState(() => {
     const wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
@@ -28,7 +38,7 @@ const PropertyCard = ({ property, onDelete }) => {
       <div>
         <div className="relative h-52 bg-gray-100">
           <img
-            src={image || "https://placeholder.com"}
+            src={image || "https://placehold.co"}
             alt={title}
             className="w-full h-full object-cover"
           />
@@ -90,7 +100,7 @@ const PropertyCard = ({ property, onDelete }) => {
             Details <ArrowRight size={14} />
           </Link>
 
-          {onDelete && (
+          {canDelete && (
             <button
               onClick={() => onDelete(_id)}
               className="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-200 px-3 py-1.5 rounded-lg transition flex items-center gap-1 text-sm font-medium cursor-pointer"

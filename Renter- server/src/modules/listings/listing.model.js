@@ -14,6 +14,16 @@ const listingSchema = new mongoose.Schema(
     amenities: [{ type: String }], // e.g. ["Gas", "WiFi", "Lift", "Parking"]
     image: { type: String, required: true },
     description: { type: String },
+    status: {
+      type: String,
+      enum: ["pending", "approved"],
+      default: "pending",
+    },
+    owner: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User",
+},
+
   },
   { timestamps: true }
 );
