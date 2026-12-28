@@ -9,7 +9,17 @@ const AdminRoute = ({ children }) => {
     return <Loader />;
   }
 
-  if (user && user.role === "admin") {
+  let storedUser = null;
+  try {
+    storedUser = JSON.parse(localStorage.getItem("user") || "null");
+  } catch {
+    storedUser = null;
+  }
+
+  const currentUser = user || storedUser;
+  const role = currentUser?.role || currentUser?.user?.role;
+
+  if (role === "admin") {
     return children;
   }
 
