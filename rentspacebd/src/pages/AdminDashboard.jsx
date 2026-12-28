@@ -21,14 +21,24 @@ const AdminDashboard = () => {
     const fetchAdminData = async () => {
       setLoading(true);
       try {
-        const [listingsRes, bookingsRes] = await Promise.all([
+        const [listingsResult, bookingsResult] = await Promise.allSettled([
           axiosInstance.get("/listings?all=true"),
           axiosInstance.get("/bookings"),
         ]);
-        setProperties(listingsRes.data.listings || []);
-        setBookings(bookingsRes.data.bookings || bookingsRes.data || []);
-      } catch (err) {
-        console.error("Failed to load admin data:", err);
+
+        if (listingsResult.status === "fulfilled") {
+          const data = listingsResult.value.data;
+          setProperties(data.listings || data.data || []);
+        } else {
+          console.error("Listings fetch error:", listingsResult.reason);
+        }
+
+        if (bookingsResult.status === "fulfilled") {
+          const bData = bookingsResult.value.data;
+          setBookings(bData.bookings || bData.data || (Array.isArray(bData) ? bData : []));
+        } else {
+          console.error("Bookings fetch error:", bookingsResult.reason);
+        }
       } finally {
         setLoading(false);
       }
