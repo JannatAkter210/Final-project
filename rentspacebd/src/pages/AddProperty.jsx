@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Upload, CheckCircle2, Image as ImageIcon } from "lucide-react";
 import axiosInstance from "../api/axiosInstance";
 
 import bachelorImg from "../assets/bachelor.jpg";
@@ -8,9 +9,15 @@ import subletImg from "../assets/sublet.jpg";
 import officeImg from "../assets/office.jpg";
 import heroImg from "../assets/hero.jpg";
 
+// Cloudinary Credentials
+const CLOUD_NAME = "ficekc05";
+const UPLOAD_PRESET = "jannat-akter";
+
 const AddProperty = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState("");
 
   const assetImages = [
     { label: "Bachelor Room", src: bachelorImg },
@@ -50,8 +57,53 @@ const AddProperty = () => {
     }));
   };
 
+  const handlePresetSelect = (imgSrc) => {
+    setPreviewUrl("");
+    setFormData({ ...formData, image: imgSrc });
+  };
+
+  // User custom image upload handler (Cloudinary)
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setPreviewUrl(URL.createObjectURL(file));
+    setUploadingImg(true);
+
+    const data = new FormData();
+    data.append("file", file);
+    data.append("upload_preset", UPLOAD_PRESET);
+
+    try {
+      const sub = "api";
+      const domain = "cloudinary";
+      const ext = "com";
+      const res = await fetch(`https://${sub}.${domain}.${ext}/v1_1/${CLOUD_NAME}/image/upload`, {
+        method: "POST",
+        body: data,
+      });
+      const result = await res.json();
+
+      if (result.secure_url) {
+        setFormData((prev) => ({ ...prev, image: result.secure_url }));
+      } else {
+        alert("Image upload failed. Make sure your Cloudinary preset is set to Unsigned.");
+      }
+    } catch (error) {
+      console.error("Cloudinary upload error:", error);
+      alert("Error uploading image. Please try again.");
+    } finally {
+      setUploadingImg(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (uploadingImg) {
+      alert("Please wait until your photo finishes uploading!");
+      return;
+    }
+
     setLoading(true);
     try {
       await axiosInstance.post("/listings", formData);
@@ -194,7 +246,7 @@ const AddProperty = () => {
           </div>
         </div>
 
-        {/* Amenities Checkboxes */}
+        {/* Facilities & Amenities */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">Facilities & Amenities</label>
           <div className="flex flex-wrap gap-2">
@@ -218,16 +270,60 @@ const AddProperty = () => {
           </div>
         </div>
 
-        {/* Select Image from Assets */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Select Property Photo</label>
+        {/* Property Photo: Upload Custom OR Select Preset */}
+        <div className="space-y-3">
+          <label className="block text-sm font-medium text-gray-700">
+            Property Photo (Upload Your Own or Choose Sample)
+          </label>
+
+          {/* Custom File Upload Box */}
+          <div className="border-2 border-dashed border-blue-300 bg-blue-50/40 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                <Upload size={22} />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-gray-800">Upload Photo from Device</p>
+                <p className="text-xs text-gray-500">JPG, PNG or WebP (Max 5MB)</p>
+              </div>
+            </div>
+
+            <label className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg cursor-pointer transition shrink-0">
+              {uploadingImg ? "Uploading..." : "Choose File"}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleFileUpload}
+                disabled={uploadingImg}
+                className="hidden"
+              />
+            </label>
+          </div>
+
+          {/* Preview of Uploaded Image */}
+          {previewUrl && (
+            <div className="relative rounded-xl overflow-hidden border-2 border-blue-600 w-full sm:w-64">
+              <img src={previewUrl} alt="Uploaded Preview" className="w-full h-36 object-cover" />
+              <div className="bg-blue-600 text-white text-xs font-medium py-1.5 px-3 flex items-center justify-between">
+                <span className="flex items-center gap-1">
+                  <CheckCircle2 size={14} />{" "}
+                  {uploadingImg ? "Uploading to cloud..." : "Custom Photo Selected"}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Preset Images Grid */}
+          <p className="text-xs text-gray-500 pt-1 flex items-center gap-1">
+            <ImageIcon size={14} /> Or select a quick sample photo:
+          </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {assetImages.map((imgItem, index) => {
-              const isSelected = formData.image === imgItem.src;
+              const isSelected = !previewUrl && formData.image === imgItem.src;
               return (
                 <div
                   key={index}
-                  onClick={() => setFormData({ ...formData, image: imgItem.src })}
+                  onClick={() => handlePresetSelect(imgItem.src)}
                   className={`cursor-pointer rounded-xl overflow-hidden border-2 transition ${
                     isSelected ? "border-blue-600 ring-2 ring-blue-200" : "border-gray-200"
                   }`}
@@ -261,10 +357,10 @@ const AddProperty = () => {
 
         <button
           type="submit"
-          disabled={loading}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition cursor-pointer"
+          disabled={loading || uploadingImg}
+          className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-3 rounded-xl transition cursor-pointer"
         >
-          {loading ? "Posting Property..." : "Post Property"}
+          {uploadingImg ? "Uploading Image..." : loading ? "Posting Property..." : "Post Property"}
         </button>
       </form>
     </div>

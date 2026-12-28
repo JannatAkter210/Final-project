@@ -3,6 +3,7 @@ import MainLayouts from "./layouts/MainLayouts";
 import AuthLayout from "./layouts/AuthLayout";
 import DashboardLayout from "./layouts/DashboardLayout";
 import ProtectedRoute from "./routes/ProtectedRoute";
+import AdminRoute from "./routes/AdminRoute";
 import Home from "./pages/Home";
 import Listing from "./pages/Listing";
 import FeaturedProperties from "./pages/FeaturedProperties";
@@ -11,6 +12,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AddProperty from "./pages/AddProperty";
 import MyBookings from "./pages/MyBookings";
+import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./NotFound";
 
 const router = createBrowserRouter([
@@ -21,8 +23,17 @@ const router = createBrowserRouter([
     children: [
       { path: "/", element: <Home /> },
       { path: "/listings", element: <Listing /> },
+      { path: "/listings/:id", element: <PropertyDetails /> },
       { path: "/featured", element: <FeaturedProperties /> },
       { path: "/property/:id", element: <PropertyDetails /> },
+      {
+        path: "/admin",
+        element: (
+          <AdminRoute>
+            <AdminDashboard />
+          </AdminRoute>
+        ),
+      },
     ],
   },
   {

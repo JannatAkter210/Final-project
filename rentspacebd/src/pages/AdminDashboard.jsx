@@ -1,0 +1,266 @@
+import { useState, useEffect } from "react";
+import {
+  Building2,
+  CalendarCheck,
+  Trash2,
+  CheckCircle2,
+  XCircle,
+  ShieldAlert,
+  MapPin,
+} from "lucide-react";
+import axiosInstance from "../api/axiosInstance";
+import Loader from "../components/ui/Loader";
+
+const AdminDashboard = () => {
+  const [properties, setProperties] = useState([]);
+  const [bookings, setBookings] = useState([]);
+  const [activeTab, setActiveTab] = useState("properties"); // 'properties' | 'bookings'
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchAdminData = async () => {
+      setLoading(true);
+      try {
+        const [listingsRes, bookingsRes] = await Promise.all([
+          axiosInstance.get("/listings"),
+          axiosInstance.get("/bookings"),
+        ]);
+        setProperties(listingsRes.data.listings || []);
+        setBookings(bookingsRes.data.bookings || bookingsRes.data || []);
+      } catch (err) {
+        console.error("Failed to load admin data:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAdminData();
+  }, []);
+
+  // Delete any property
+  const handleDeleteProperty = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this property?")) return;
+    try {
+      await axiosInstance.delete(`/listings/${id}`);
+      setProperties((prev) => prev.filter((item) => item._id !== id));
+      alert("Property removed by Admin!");
+    } catch (err) {
+      console.error("Delete failed:", err);
+      alert("Failed to delete property.");
+    }
+  };
+
+  // Approve or Reject Booking Request
+  const handleBookingStatus = async (id, status) => {
+    try {
+      await axiosInstance.patch(`/bookings/${id}`, { status });
+      setBookings((prev) =>
+        prev.map((b) => (b._id === id ? { ...b, status } : b))
+      );
+      alert(`Booking marked as ${status}!`);
+    } catch (err) {
+      console.error("Status update failed:", err);
+      alert("Could not update booking status.");
+    }
+  };
+
+  if (loading) return <Loader />;
+
+  return (
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-8 my-4">
+      {/* Admin Header */}
+      <div className="bg-gradient-to-r from-indigo-900 via-blue-900 to-slate-900 text-white p-6 sm:p-8 rounded-2xl shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider bg-amber-400/20 text-amber-300 px-3 py-1 rounded-full">
+            <ShieldAlert size={14} /> Admin Control Panel
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-bold mt-2">
+            RentSpace BD Admin Dashboard
+          </h1>
+          <p className="text-blue-200 text-sm mt-1">
+            Monitor all listed properties and approve or reject tenant visit requests.
+          </p>
+        </div>
+      </div>
+
+      {/* Overview Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <Building2 size={24} />
+          </div>
+          <div>
+            <p className="text-sm text-gray-500">Total Properties</p>
+            <h3 className="text-2xl font-extrabold text-gray-800">{properties.length}</h3>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+            <CalendarCheck size={24} />
+          </div>
+          <div>
+            <p className="text-sm text-gray-500">Total Booking Requests</p>
+            <h3 className="text-2xl font-extrabold text-gray-800">{bookings.length}</h3>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <CheckCircle2 size={24} />
+          </div>
+          <div>
+            <p className="text-sm text-gray-500">Pending Approvals</p>
+            <h3 className="text-2xl font-extrabold text-gray-800">
+              {bookings.filter((b) => (b.status || "Pending") === "Pending").length}
+            </h3>
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs Switcher */}
+      <div className="flex gap-3 border-b border-gray-200 pb-3">
+        <button
+          onClick={() => setActiveTab("properties")}
+          className={`px-5 py-2 rounded-xl text-sm font-semibold transition cursor-pointer ${
+            activeTab === "properties"
+              ? "bg-blue-600 text-white"
+              : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+          }`}
+        >
+          Manage Properties ({properties.length})
+        </button>
+
+        <button
+          onClick={() => setActiveTab("bookings")}
+          className={`px-5 py-2 rounded-xl text-sm font-semibold transition cursor-pointer ${
+            activeTab === "bookings"
+              ? "bg-blue-600 text-white"
+              : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+          }`}
+        >
+          Manage Bookings ({bookings.length})
+        </button>
+      </div>
+
+      {/* Tab 1: Manage Properties Table */}
+      {activeTab === "properties" && (
+        <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-gray-50 border-b border-gray-200 text-xs uppercase text-gray-500">
+                  <th className="p-4">Property</th>
+                  <th className="p-4">Category</th>
+                  <th className="p-4">Rent</th>
+                  <th className="p-4">Contact</th>
+                  <th className="p-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 text-sm">
+                {properties.map((item) => (
+                  <tr key={item._id} className="hover:bg-gray-50/70">
+                    <td className="p-4 flex items-center gap-3">
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        className="w-12 h-12 rounded-lg object-cover bg-gray-100 shrink-0"
+                      />
+                      <div>
+                        <p className="font-bold text-gray-800">{item.title}</p>
+                        <p className="text-xs text-gray-500 flex items-center gap-1">
+                          <MapPin size={12} /> {item.location}
+                        </p>
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      <span className="bg-blue-50 text-blue-600 px-2.5 py-1 rounded-md text-xs font-semibold">
+                        {item.type}
+                      </span>
+                    </td>
+                    <td className="p-4 font-bold text-gray-800">৳ {item.rent}</td>
+                    <td className="p-4 text-gray-600">{item.contactPhone || "N/A"}</td>
+                    <td className="p-4 text-right">
+                      <button
+                        onClick={() => handleDeleteProperty(item._id)}
+                        className="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-200 px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1 text-xs font-semibold cursor-pointer"
+                      >
+                        <Trash2 size={14} /> Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {properties.length === 0 && (
+            <p className="text-center py-10 text-gray-500">No properties found.</p>
+          )}
+        </div>
+      )}
+
+      {/* Tab 2: Manage Bookings Table */}
+      {activeTab === "bookings" && (
+        <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-gray-50 border-b border-gray-200 text-xs uppercase text-gray-500">
+                  <th className="p-4">Property</th>
+                  <th className="p-4">Visit Date</th>
+                  <th className="p-4">Status</th>
+                  <th className="p-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 text-sm">
+                {bookings.map((b) => (
+                  <tr key={b._id} className="hover:bg-gray-50/70">
+                    <td className="p-4">
+                      <p className="font-bold text-gray-800">{b.propertyTitle || "Property Visit"}</p>
+                      <p className="text-xs text-gray-500">{b.location}</p>
+                    </td>
+                    <td className="p-4 text-gray-600">
+                      {b.visitDate ? new Date(b.visitDate).toLocaleDateString() : "N/A"}
+                    </td>
+                    <td className="p-4">
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
+                          b.status === "Approved"
+                            ? "bg-green-100 text-green-700"
+                            : b.status === "Rejected"
+                            ? "bg-red-100 text-red-700"
+                            : "bg-amber-100 text-amber-700"
+                        }`}
+                      >
+                        {b.status || "Pending"}
+                      </span>
+                    </td>
+                    <td className="p-4 text-right space-x-2">
+                      <button
+                        onClick={() => handleBookingStatus(b._id, "Approved")}
+                        className="bg-green-50 text-green-700 hover:bg-green-600 hover:text-white border border-green-200 px-3 py-1 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <CheckCircle2 size={14} /> Approve
+                      </button>
+                      <button
+                        onClick={() => handleBookingStatus(b._id, "Rejected")}
+                        className="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-200 px-3 py-1 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <XCircle size={14} /> Reject
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {bookings.length === 0 && (
+            <p className="text-center py-10 text-gray-500">No booking requests yet.</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default AdminDashboard;

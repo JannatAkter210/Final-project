@@ -52,7 +52,11 @@ const Home = () => {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    navigate("/listings");
+    if (searchQuery.trim()) {
+      navigate(`/listings?search=${encodeURIComponent(searchQuery.trim())}`);
+    } else {
+      navigate("/listings");
+    }
   };
 
   return (
@@ -105,7 +109,7 @@ const Home = () => {
                 Explore All Properties <ArrowRight size={16} />
               </Link>
               <Link
-                to="/add-property"
+                to="/dashboard/add-property"
                 className="bg-blue-800/50 hover:bg-blue-800 text-white border border-blue-400/40 font-semibold px-5 py-2.5 rounded-xl transition flex items-center gap-2 text-sm"
               >
                 <PlusCircle size={16} /> Post Your Ad
@@ -135,7 +139,7 @@ const Home = () => {
         </div>
       </section>
 
-      {/* 2. Browse by Category (Using your local assets images) */}
+      {/* 2. Browse by Category */}
       <section className="space-y-6">
         <div>
           <span className="text-blue-600 font-semibold text-sm uppercase tracking-wider">
@@ -240,7 +244,7 @@ const Home = () => {
               No properties available in the database yet.
             </p>
             <Link
-              to="/add-property"
+              to="/dashboard/add-property"
               className="inline-block bg-blue-600 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-blue-700"
             >
               + Add Your First Property
@@ -273,7 +277,7 @@ const Home = () => {
 
         <div className="flex md:justify-end">
           <Link
-            to="/add-property"
+            to="/dashboard/add-property"
             className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-7 py-4 rounded-2xl shadow-sm transition flex items-center gap-2"
           >
             List Your Property Now <ArrowRight size={20} />
