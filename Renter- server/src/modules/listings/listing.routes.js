@@ -110,13 +110,6 @@ router.delete("/:id", protect, async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: "Failed to delete property", error: error.message });
   }
-      const { search, type, all } = req.query;
-    let query = {};
-
-    if (all !== "true") {
-      query.status = "approved";
-    }
-
 });
 
 export default router;
